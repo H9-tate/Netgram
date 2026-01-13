@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Netgram | Next-Gen Social</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+            --accent: #f43f5e;
+            --surface: #ffffff;
+            --background: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        .figma-shadow {
+            box-shadow: 0px 4px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .view-content { display: none; }
+        .view-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .action-sheet {
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .action-sheet.open { transform: translateY(0); }
+
+        .media-badge {
+            @apply absolute top-3 right-3 px-2 py-1 rounded-md text-[10px] font-bold text-white bg-black/40 backdrop-blur-md uppercase tracking-wider;
+        }
+
+        .like-btn.active i {
+            animation: heartBeat 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: #f43f5e;
+            font-weight: 900;
+        }
+
+        @keyframes heartBeat {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.3); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+
+        .emoji-bar {
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+        .emoji-bar.show {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .gradient-text {
+            background: linear-gradient(to right, #6366f1, #f43f5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Auth Guard Layer / Onboarding -->
+    <div id="auth-overlay" class="fixed inset-0 bg-white z-[1000] flex flex-col items-center justify-between p-8 text-center overflow-y-auto">
+        <div class="mt-12">
+            <div class="w-20 h-20 bg-indigo-600 rounded-[2.2rem] flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-indigo-200 animate-bounce">
+                <i class="fa-solid fa-n text-white text-4xl font-bold"></i>
+            </div>
+            <h1 class="text-4xl font-black tracking-tight mb-4 gradient-text">Welcome to Netgram</h1>
+            <div class="space-y-4 max-w-sm mx-auto">
+                <p class="text-slate-600 font-medium leading-relaxed">
+                    Let's make a network to connect people nearby via their locations, mobile contacts, and beyond.
+                </p>
+                <div class="flex flex-wrap justify-center gap-2 pt-2">
+                    <span class="bg-indigo-50 text-indigo-600 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter"><i class="fa-solid fa-location-dot mr-1"></i> Nearby</span>
+                    <span class="bg-rose-50 text-rose-600 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter"><i class="fa-solid fa-address-book mr-1"></i> Contacts</span>
+                    <span class="bg-emerald-50 text-emerald-600 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter"><i class="fa-solid fa-globe mr-1"></i> Nodes</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full max-w-sm mb-8 space-y-4">
+            <p class="text-[11px] text-slate-400 font-bold uppercase tracking-widest">Protocol Version 2.5</p>
+            <button onclick="handleLogin()" id="login-btn" class="w-full bg-slate-900 text-white h-16 rounded-[2rem] font-bold hover:bg-slate-800 transition-all active:scale-95 shadow-xl">
+                Initialize Network
+            </button>
+        </div>
+    </div>
+
+    <!-- Figma Style Header -->
+    <header id="main-header" class="fixed top-0 w-full h-16 bg-white/80 backdrop-blur-md z-50 px-6 border-b border-slate-100 flex items-center justify-between hidden">
+        <h2 class="text-xl font-black tracking-tight text-indigo-600">Netgram</h2>
+        <div class="flex items-center gap-4">
+            <button onclick="switchView('discover')" class="text-slate-400">
+                <i class="fa-solid fa-magnifying-glass text-lg"></i>
+            </button>
+            <img id="user-avatar" src="" class="w-8 h-8 rounded-full border border-slate-100 bg-slate-50">
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="main-app" class="pt-20 pb-24 max-w-lg mx-auto px-4 hidden">
+        
+        <!-- FEED VIEW -->
+        <section id="feed-view" class="view-content active space-y-6">
+            <div class="bg-white p-3 rounded-2xl figma-shadow border border-slate-50">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
+                    <input type="text" id="feed-search" placeholder="Search signals..." class="w-full bg-slate-50 border-none rounded-xl py-2.5 pl-11 pr-4 text-sm focus:ring-2 focus:ring-indigo-500 transition" oninput="filterFeed()">
+                </div>
+            </div>
+
+            <!-- Stories -->
+            <div class="flex gap-4 overflow-x-auto no-scrollbar py-2" id="stories-container"></div>
+            
+            <div id="signals-container" class="space-y-6"></div>
+        </section>
+
+        <!-- DISCOVER VIEW -->
+        <section id="discover-view" class="view-content space-y-6">
+            <div class="bg-white p-2 rounded-2xl figma-shadow border border-slate-50 flex gap-1">
+                <button class="flex-1 py-2 text-[10px] font-black uppercase rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-100">Nearby</button>
+                <button class="flex-1 py-2 text-[10px] font-black uppercase text-slate-400">Contacts</button>
+                <button class="flex-1 py-2 text-[10px] font-black uppercase text-slate-400">Global</button>
+            </div>
+            
+            <div id="friends-list" class="space-y-3"></div>
+        </section>
+
+        <!-- PROFILE VIEW -->
+        <section id="profile-view" class="view-content space-y-8">
+            <div class="text-center pt-4">
+                <div class="relative w-28 h-28 mx-auto mb-6">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-indigo-500 to-rose-500 rounded-full animate-pulse blur-lg opacity-20"></div>
+                    <img id="profile-img" src="" class="relative w-full h-full rounded-full border-4 border-white figma-shadow object-cover">
+                </div>
+                <h3 class="text-2xl font-bold" id="profile-name">...</h3>
+                <p class="text-slate-400 text-sm" id="profile-node-id">@node_loading</p>
+                
+                <div class="max-w-[200px] mx-auto mt-3">
+                    <p class="text-[10px] text-slate-500 leading-tight font-medium">Building the next-gen location-based contact network. 📍</p>
+                </div>
+
+                <div class="flex justify-center gap-8 mt-6">
+                    <div><p class="font-bold text-lg" id="stat-posts">0</p><p class="text-[10px] text-slate-400 uppercase font-black">Signals</p></div>
+                    <div><p class="font-bold text-lg">2.4k</p><p class="text-[10px] text-slate-400 uppercase font-black">Nodes</p></div>
+                    <div><p class="font-bold text-lg">842</p><p class="text-[10px] text-slate-400 uppercase font-black">Syncs</p></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1" id="profile-grid"></div>
+        </section>
+    </main>
+
+    <!-- Post Creator Drawer -->
+    <div id="create-drawer" class="fixed inset-0 bg-black/40 z-[200] hidden items-end">
+        <div class="action-sheet w-full bg-white rounded-t-[2.5rem] p-8 space-y-6 shadow-2xl">
+            <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-2" onclick="toggleCreateDrawer()"></div>
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold">New Broadcast</h3>
+                <button onclick="toggleCreateDrawer()" class="text-slate-400 hover:text-indigo-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <textarea id="post-input" placeholder="What's the signal?" class="w-full h-32 bg-slate-50 rounded-2xl p-5 text-sm outline-none resize-none border border-transparent focus:border-indigo-100"></textarea>
+            
+            <div class="grid grid-cols-4 gap-4">
+                <button onclick="triggerFile('reel')" class="flex flex-col items-center gap-2 group">
+                    <div class="w-14 h-14 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center group-hover:scale-105 transition">
+                        <i class="fa-solid fa-clapperboard"></i>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500">Reel</span>
+                </button>
+                <button onclick="triggerFile('audio')" class="flex flex-col items-center gap-2 group">
+                    <div class="w-14 h-14 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center group-hover:scale-105 transition">
+                        <i class="fa-solid fa-music"></i>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500">Audio</span>
+                </button>
+                <button onclick="triggerFile('video')" class="flex flex-col items-center gap-2 group">
+                    <div class="w-14 h-14 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center group-hover:scale-105 transition">
+                        <i class="fa-solid fa-play"></i>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500">Video</span>
+                </button>
+                <button onclick="triggerLink()" class="flex flex-col items-center gap-2 group">
+                    <div class="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center group-hover:scale-105 transition">
+                        <i class="fa-solid fa-link"></i>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500">Link</span>
+                </button>
+            </div>
+
+            <div id="file-indicator" class="hidden p-4 bg-indigo-50 rounded-xl flex items-center justify-between">
+                <span class="text-xs font-medium text-indigo-600 truncate" id="indicator-text"></span>
+                <button onclick="resetCreate()" class="text-indigo-400"><i class="fa-solid fa-circle-xmark"></i></button>
+            </div>
+
+            <button onclick="submitPost()" id="post-btn" class="w-full bg-indigo-600 text-white h-14 rounded-2xl font-bold shadow-xl shadow-indigo-100 active:scale-95 transition-all">Broadcast Now</button>
+            <input type="file" id="hidden-file" class="hidden" onchange="handleFileChange(this)">
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav id="main-nav" class="fixed bottom-0 w-full h-20 glass-nav z-50 flex items-center justify-around px-4 pb-4 hidden">
+        <button onclick="switchView('feed')" id="nav-feed" class="text-indigo-600"><i class="fa-solid fa-house-user text-xl"></i></button>
+        <button onclick="switchView('discover')" id="nav-discover" class="text-slate-400"><i class="fa-solid fa-compass text-xl"></i></button>
+        <button onclick="toggleCreateDrawer()" class="w-12 h-12 bg-slate-900 text-white rounded-[1.2rem] figma-shadow -mt-6 active:scale-90 transition-all flex items-center justify-center">
+            <i class="fa-solid fa-plus text-lg"></i>
+        </button>
+        <button class="text-slate-400"><i class="fa-solid fa-clapperboard text-xl"></i></button>
+        <button onclick="switchView('profile')" id="nav-profile" class="text-slate-400"><i class="fa-solid fa-user-large text-xl"></i></button>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'netgram-v2';
+
+        let user = null;
+        let allPosts = [];
+        let selectedType = 'text';
+        let selectedValue = null;
+        let unsubscribePosts = null;
+
+        window.handleLogin = async () => {
+            const btn = document.getElementById('login-btn');
+            btn.innerText = "Connecting Node...";
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (e) { btn.innerText = "Retry Link"; }
+        };
+
+        onAuthStateChanged(auth, (u) => {
+            if (u) {
+                user = u;
+                document.getElementById('auth-overlay').classList.add('hidden');
+                document.getElementById('main-header').classList.remove('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('main-nav').classList.remove('hidden');
+                
+                const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`;
+                document.getElementById('user-avatar').src = avatar;
+                document.getElementById('profile-img').src = avatar;
+                document.getElementById('profile-name').innerText = `Node_${user.uid.substring(0,4)}`;
+                document.getElementById('profile-node-id').innerText = `@id_${user.uid.substring(0,8)}`;
+
+                initApp();
+            }
+        });
+
+        function initApp() {
+            loadFeed();
+            loadDiscover();
+            loadStories();
+        }
+
+        window.switchView = (viewId) => {
+            document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+            const view = document.getElementById(`${viewId}-view`);
+            if (view) view.classList.add('active');
+
+            document.querySelectorAll('nav button').forEach(b => b.classList.add('text-slate-400'));
+            const activeBtn = document.getElementById(`nav-${viewId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.classList.add('text-indigo-600');
+            }
+        };
+
+        window.filterFeed = () => {
+            const term = document.getElementById('feed-search').value.toLowerCase();
+            const filtered = allPosts.filter(p => 
+                p.content.toLowerCase().includes(term) || 
+                p.userId.toLowerCase().includes(term)
+            );
+            renderPosts(filtered);
+        };
+
+        window.toggleCreateDrawer = () => {
+            const drawer = document.getElementById('create-drawer');
+            const sheet = drawer.querySelector('.action-sheet');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                drawer.classList.add('flex');
+                setTimeout(() => sheet.classList.add('open'), 10);
+            } else {
+                sheet.classList.remove('open');
+                setTimeout(() => {
+                    drawer.classList.remove('flex');
+                    drawer.classList.add('hidden');
+                }, 300);
+            }
+        };
+
+        window.triggerFile = (type) => { selectedType = type; document.getElementById('hidden-file').click(); };
+        window.triggerLink = () => {
+            const url = prompt("Enter the URL link:");
+            if (url) { selectedType = 'link'; selectedValue = url; updateIndicator(`Link Attached: ${url.substring(0, 20)}...`); }
+        };
+
+        window.handleFileChange = (input) => {
+            if (input.files?.[0]) { selectedValue = input.files[0].name; updateIndicator(`${selectedType.toUpperCase()} Attached: ${selectedValue}`); }
+        };
+
+        function updateIndicator(text) {
+            document.getElementById('file-indicator').classList.remove('hidden');
+            document.getElementById('indicator-text').innerText = text;
+        }
+
+        window.resetCreate = () => {
+            selectedType = 'text'; selectedValue = null;
+            document.getElementById('file-indicator').classList.add('hidden');
+            document.getElementById('post-input').value = '';
+        };
+
+        window.submitPost = async () => {
+            const text = document.getElementById('post-input').value.trim();
+            if (!text && !selectedValue) return;
+            const btn = document.getElementById('post-btn');
+            btn.disabled = true; btn.innerText = "Broadcasting...";
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'posts'), {
+                    userId: user.uid,
+                    content: text,
+                    mediaType: selectedType,
+                    mediaValue: selectedValue,
+                    likes: 0,
+                    reactions: { "🔥": 0, "❤️": 0, "😂": 0, "😮": 0 },
+                    timestamp: Date.now()
+                });
+                resetCreate(); toggleCreateDrawer(); switchView('feed');
+            } catch (err) { console.error(err); } finally { btn.disabled = false; btn.innerText = "Broadcast Now"; }
+        };
+
+        window.toggleEmojiBar = (postId) => {
+            const bar = document.getElementById(`emoji-bar-${postId}`);
+            bar.classList.toggle('show');
+        };
+
+        window.react = async (postId, emoji) => {
+            if (!user) return;
+            const postRef = doc(db, 'artifacts', appId, 'public', 'data', 'posts', postId);
+            await updateDoc(postRef, { [`reactions.${emoji}`]: increment(1) });
+            document.getElementById(`emoji-bar-${postId}`).classList.remove('show');
+        };
+
+        window.animateLike = async (btn, postId) => {
+            btn.classList.toggle('active');
+            const postRef = doc(db, 'artifacts', appId, 'public', 'data', 'posts', postId);
+            await updateDoc(postRef, { likes: increment(btn.classList.contains('active') ? 1 : -1) });
+        };
+
+        function loadFeed() {
+            if (!user) return;
+            const postsQuery = collection(db, 'artifacts', appId, 'public', 'data', 'posts');
+            if (unsubscribePosts) unsubscribePosts();
+            unsubscribePosts = onSnapshot(postsQuery, (snap) => {
+                allPosts = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                allPosts.sort((a,b) => b.timestamp - a.timestamp);
+                filterFeed();
+            });
+        }
+
+        function renderPosts(posts) {
+            const container = document.getElementById('signals-container');
+            document.getElementById('stat-posts').innerText = allPosts.filter(p => p.userId === user.uid).length;
+            
+            if (posts.length === 0) {
+                container.innerHTML = `<div class="text-center py-20 opacity-30 text-xs font-bold uppercase tracking-widest">No signals found</div>`;
+                return;
+            }
+
+            container.innerHTML = posts.map(post => `
+                <div class="bg-white rounded-[2rem] figma-shadow overflow-hidden border border-slate-50 relative">
+                    <div class="p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${post.userId}" class="w-10 h-10 rounded-full border border-slate-100 bg-slate-50">
+                            <div>
+                                <p class="text-xs font-bold">Node_${post.userId.substring(0,6)}</p>
+                                <p class="text-[9px] text-slate-400 font-bold uppercase">${new Date(post.timestamp).toLocaleTimeString()}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="px-5 pb-5">
+                        <p class="text-sm leading-relaxed text-slate-600 mb-4">${post.content}</p>
+                        ${post.mediaType !== 'text' ? `
+                            <div class="relative w-full aspect-video bg-slate-900 rounded-2xl flex items-center justify-center text-white/50 overflow-hidden">
+                                <span class="media-badge">${post.mediaType}</span>
+                                <div class="text-center"><i class="fa-solid ${getIcon(post.mediaType)} text-3xl mb-2 opacity-20"></i><p class="text-[10px] font-medium opacity-80">${post.mediaValue || 'Media'}</p></div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="px-6 py-4 border-t border-slate-50 flex items-center justify-between bg-slate-50/20 relative">
+                        <div id="emoji-bar-${post.id}" class="emoji-bar absolute bottom-16 left-6 bg-white border border-slate-100 p-2 rounded-2xl figma-shadow flex gap-2 z-10">
+                            ${Object.keys(post.reactions || {}).map(e => `
+                                <button onclick="react('${post.id}', '${e}')" class="hover:scale-125 transition flex flex-col items-center">
+                                    <span class="text-lg">${e}</span>
+                                    <span class="text-[8px] font-black text-slate-400">${post.reactions[e]}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex gap-6">
+                            <button onclick="animateLike(this, '${post.id}')" class="like-btn flex items-center gap-2 text-slate-400 transition">
+                                <i class="fa-regular fa-heart"></i>
+                                <span class="text-[10px] font-bold">${post.likes || 0}</span>
+                            </button>
+                            <button onclick="toggleEmojiBar('${post.id}')" class="flex items-center gap-2 text-slate-400 hover:text-indigo-600 transition">
+                                <i class="fa-regular fa-face-smile"></i>
+                                <span class="text-[10px] font-bold tracking-tighter">REACT</span>
+                            </button>
+                        </div>
+                        <button class="text-slate-300"><i class="fa-regular fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getIcon(type) {
+            const icons = { reel: 'fa-clapperboard', video: 'fa-play-circle', audio: 'fa-waveform', link: 'fa-link' };
+            return icons[type] || 'fa-file';
+        }
+
+        function loadStories() {
+            const items = ['You', 'Alex', 'Mina', 'Jordan', 'Sarah', 'Kev', 'Tess'];
+            document.getElementById('stories-container').innerHTML = items.map((name, i) => `
+                <div class="flex-shrink-0 flex flex-col items-center gap-2">
+                    <div class="w-16 h-16 rounded-[1.8rem] p-0.5 bg-gradient-to-tr ${i === 0 ? 'from-slate-100 to-slate-200' : 'from-indigo-500 to-rose-500'}">
+                        <div class="w-full h-full rounded-[1.7rem] bg-white p-0.5">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${name}" class="w-full h-full rounded-[1.6rem] bg-slate-50 object-cover">
+                        </div>
+                    </div>
+                    <span class="text-[9px] font-bold text-slate-500 uppercase">${name}</span>
+                </div>
+            `).join('');
+        }
+
+        function loadDiscover() {
+            const data = [
+                { name: 'Sanaur Node', dist: '0.4km away', type: 'location' },
+                { name: 'Sarah Wilson', dist: 'From Contacts', type: 'contact' },
+                { name: 'John Doe', dist: '2.1km away', type: 'location' }
+            ];
+            document.getElementById('friends-list').innerHTML = data.map(node => `
+                <div class="bg-white p-4 rounded-2xl flex items-center justify-between border border-slate-50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-indigo-600">
+                            <i class="fa-solid ${node.type === 'location' ? 'fa-location-dot' : 'fa-address-book'} text-xs"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold">${node.name}</p>
+                            <p class="text-[9px] text-slate-400 uppercase font-bold tracking-wider">${node.dist}</p>
+                        </div>
+                    </div>
+                    <button class="px-4 py-2 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-tighter">Sync</button>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
